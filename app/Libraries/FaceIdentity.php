@@ -77,7 +77,7 @@ class FaceIdentity
         return [];
     }
 
-    public static function descriptorsMatch(array $left, array $right, float $threshold = 0.35): bool
+    public static function descriptorsMatch(array $left, array $right, float $threshold = 0.45): bool
     {
         if (! self::isValidDescriptor($left) || ! self::isValidDescriptor($right)) {
             return false;

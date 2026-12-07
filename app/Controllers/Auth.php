@@ -215,15 +215,15 @@ class Auth extends BaseController
         if ($session->get('temp_user_id')) {
                 $incomingFaceDescriptor = $requestData['face_descriptor'] ?? $this->request->getPost('face_descriptor');
                 $normalizedFacePayload = $incomingFaceDescriptor ? $this->normalizeFacePayload($incomingFaceDescriptor) : null;
-                $registeredFacePayload = (string) $session->get('temp_face_descriptor');
+                $registeredFacePayload = (string) ((new \App\Models\StudentModel())->find($session->get('temp_user_id'))['face_descriptor'] ?? '');
                 $incomingDescriptor = $normalizedFacePayload
                     ? (FaceIdentity::normalizePayload($normalizedFacePayload)['descriptor'] ?? [])
                     : [];
                 if (
                     ! FaceIdentity::isValidDescriptor($incomingDescriptor)
-                    || ! $this->facesMatch($normalizedFacePayload, $registeredFacePayload, 0.65)
+                    || ! $this->facesMatch($normalizedFacePayload, $registeredFacePayload, 0.45)
                 ) {
-                    return $this->response->setJSON(['success' => false, 'message' => 'Face verification failed. Please try again.']);
+                    return $this->response->setJSON(['success' => false, 'message' => 'Access denied: the live face does not match the face registered for this Student ID.']);
                 }
 
                 $loginAt = date('Y-m-d H:i:s');

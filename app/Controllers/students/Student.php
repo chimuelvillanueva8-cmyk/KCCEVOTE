@@ -324,13 +324,23 @@ class Student extends BaseController
     public function delete($id)
     {
         $student = $this->studentModel->find($id);
-        if ($this->studentModel->delete($id)) {
-            if ($student) {
-                (new AuditLogModel())->record('DELETE', 'Deleted student account ' . $student['student_id'] . '.');
-            }
-            return $this->response->setJSON(['success' => true]);
+        if (!$student) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => 'Student not found.',
+            ]);
         }
-        return $this->response->setJSON(['success' => false]);
+
+        if (!$this->studentModel->delete($id) || $this->studentModel->find($id) !== null) {
+            log_message('error', 'Failed to delete student record with ID ' . $id . '.');
+            return $this->response->setStatusCode(500)->setJSON([
+                'success' => false,
+                'message' => 'Student could not be deleted. Please try again.',
+            ]);
+        }
+
+        (new AuditLogModel())->record('DELETE', 'Deleted student account ' . $student['student_id'] . '.');
+        return $this->response->setJSON(['success' => true]);
     }
 
     public function bulkAction()

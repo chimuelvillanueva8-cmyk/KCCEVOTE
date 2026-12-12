@@ -2042,6 +2042,7 @@ let lastDetailsFocus = null;
 let captures = [];
 let cameraStream = null;
 let faceModelsReady;
+let studentListRequestId = 0;
 
 function studentAdminRequestHeaders() {
     return {
@@ -2231,6 +2232,7 @@ function updateSelectedCount() {
 }
 
 async function fetchList(opts = {}){
+    const requestId = ++studentListRequestId;
     const q = document.getElementById('searchInput').value;
     const params = new URLSearchParams({ q, page: opts.page || 1, per_page: opts.per_page || 10 });
     const filterParams = {
@@ -2249,14 +2251,16 @@ async function fetchList(opts = {}){
     document.getElementById('tableInfo').textContent = 'Loading...';
     let data;
     try {
-        const res = await fetch(api + '/list?' + params.toString());
+        const res = await fetch(api + '/list?' + params.toString(), { cache: 'no-store' });
         if (!res.ok) throw new Error(`Student list request failed (${res.status})`);
         data = await res.json();
     } catch (error) {
+        if (requestId !== studentListRequestId) return;
         console.error('Failed to load students', error);
         document.getElementById('tableInfo').textContent = 'Unable to load students. Please try again.';
         return;
     }
+    if (requestId !== studentListRequestId) return;
     currentRows = data.data || [];
     populateFilters(data.filters || {});
     updateSummaryCards(data.summary || {}, data.total || 0, currentRows);
@@ -2868,8 +2872,8 @@ function handleRowAction(event) {
     }
     if (action === 'Delete') {
         if (!confirm(`Delete student ${student.full_name || student.student_id}?`)) return;
-        fetch(api + '/delete/' + student.id, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content } }).then(async response => {
-            const data = await response.json();
+        fetch(api + '/delete/' + student.id, { method: 'POST', headers: studentAdminRequestHeaders() }).then(async response => {
+            const data = await readStudentAdminResponse(response, 'Student deletion');
             if (!response.ok || !data.success) {
                 throw new Error(data.message || `Delete request failed (${response.status}).`);
             }
@@ -2878,7 +2882,7 @@ function handleRowAction(event) {
                 if (document.getElementById('editingStudentId').value === String(student.id)) {
                     resetRegisterModal();
                 }
-                fetchList({page:1});
+                await fetchList({page:1});
             }
         }).catch(error => {
             console.error('Failed to delete student', error);

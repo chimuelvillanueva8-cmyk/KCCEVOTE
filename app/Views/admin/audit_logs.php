@@ -118,6 +118,11 @@
             </header>
             <div class="dashboard-card">
                 <div class="card-content">
+                    <?php if ($auditWriteFailed): ?>
+                        <div class="alert alert-warning" role="alert">
+                            The current administrator session could not be recorded. New audit entries may not appear until the database write issue is resolved.
+                        </div>
+                    <?php endif; ?>
                     <form method="get" class="student-filter-form">
                         <div class="filter-row">
                             <div class="filter-group">

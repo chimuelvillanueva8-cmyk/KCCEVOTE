@@ -13,18 +13,19 @@ class AuditLogs extends BaseController
             $filter = 'all';
         }
 
+        $sessionActions = ['ADMIN LOGIN', 'ADMIN LOGOUT', 'ADMIN SESSION ACTIVE'];
         $auditLogModel = new AuditLogModel();
         $builder = $auditLogModel
             ->groupStart()
             ->where('actor_type', 'admin')
-            ->orWhereIn('action', ['ADMIN LOGIN', 'ADMIN LOGOUT'])
+            ->orWhereIn('action', $sessionActions)
             ->groupEnd()
             ->orderBy('created_at', 'DESC')
             ->orderBy('id', 'DESC');
         if ($filter === 'logins') {
-            $builder->where('action', 'ADMIN LOGIN');
+            $builder->whereIn('action', ['ADMIN LOGIN', 'ADMIN SESSION ACTIVE']);
         } elseif ($filter === 'changes') {
-            $builder->whereNotIn('action', ['ADMIN LOGIN', 'ADMIN LOGOUT']);
+            $builder->whereNotIn('action', $sessionActions);
         } elseif ($filter === 'logouts') {
             $builder->where('action', 'ADMIN LOGOUT');
         }
@@ -36,6 +37,7 @@ class AuditLogs extends BaseController
                 'logs' => $builder->paginate(50, 'admin_audit_logs'),
                 'pager' => $auditLogModel->pager,
                 'filter' => $filter,
+                'auditWriteFailed' => ! session()->get('admin_login_audit_written'),
             ]));
     }
 }

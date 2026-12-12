@@ -46,7 +46,13 @@ class AuditLogModel extends Model
         ]);
 
         if ($saved === false) {
-            log_message('error', 'Unable to save audit log for action: ' . $action);
+            $error = $this->db->error();
+            log_message(
+                'error',
+                'Unable to save audit log for action ' . $action
+                . ' (database error ' . ($error['code'] ?? 'unknown') . '): '
+                . ($error['message'] ?? 'No database error details available.')
+            );
             return false;
         }
 

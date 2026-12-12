@@ -15,15 +15,25 @@ class AdminAuth implements FilterInterface
         if (session()->get('role') === 'admin') {
             $session = session();
             $loginAt = $session->get('admin_login_at');
-            if (
-                $loginAt
-                && ! $session->get('admin_login_audit_written')
-                && ! $session->get('admin_login_audit_retry_attempted')
-            ) {
-                $session->set('admin_login_audit_retry_attempted', true);
+            if (! $loginAt) {
+                $loginAt = date('Y-m-d H:i:s');
+                $session->set([
+                    'admin_login_at' => $loginAt,
+                    'admin_login_audit_action' => 'ADMIN SESSION ACTIVE',
+                    'admin_login_audit_description' => 'Administrator session became active after audit tracking was enabled at ' . $loginAt . '.',
+                    'admin_login_audit_written' => false,
+                ]);
+            }
+
+            if (! $session->get('admin_login_audit_written')) {
+                $auditAction = (string) ($session->get('admin_login_audit_action') ?? 'ADMIN LOGIN');
+                $auditDescription = (string) (
+                    $session->get('admin_login_audit_description')
+                    ?? 'Administrator logged in at ' . $loginAt . '.'
+                );
                 $auditRecorded = (new AuditLogModel())->record(
-                    'ADMIN LOGIN',
-                    'Administrator logged in at ' . $loginAt . '.',
+                    $auditAction,
+                    $auditDescription,
                     $loginAt,
                     [
                         'type' => 'admin',

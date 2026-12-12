@@ -119,7 +119,6 @@ class Auth extends BaseController
                     'isLoggedIn' => true,
                     'admin_login_at' => $loginAt,
                     'admin_login_audit_written' => false,
-                    'admin_login_audit_retry_attempted' => false,
                 ]);
                 $auditRecorded = (new AuditLogModel())->record(
                     'ADMIN LOGIN',

@@ -15,7 +15,10 @@ class AuditLogs extends BaseController
 
         $auditLogModel = new AuditLogModel();
         $builder = $auditLogModel
+            ->groupStart()
             ->where('actor_type', 'admin')
+            ->orWhereIn('action', ['ADMIN LOGIN', 'ADMIN LOGOUT'])
+            ->groupEnd()
             ->orderBy('created_at', 'DESC')
             ->orderBy('id', 'DESC');
         if ($filter === 'logins') {
@@ -26,10 +29,13 @@ class AuditLogs extends BaseController
             $builder->where('action', 'ADMIN LOGOUT');
         }
 
-        return view('admin/audit_logs', [
-            'logs' => $builder->paginate(50, 'admin_audit_logs'),
-            'pager' => $auditLogModel->pager,
-            'filter' => $filter,
-        ]);
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setBody(view('admin/audit_logs', [
+                'logs' => $builder->paginate(50, 'admin_audit_logs'),
+                'pager' => $auditLogModel->pager,
+                'filter' => $filter,
+            ]));
     }
 }

@@ -118,7 +118,16 @@ class Auth extends BaseController
                     'role'       => 'admin',
                     'isLoggedIn' => true
                 ]);
-                (new AuditLogModel())->record('ADMIN LOGIN', 'Administrator logged in at ' . $loginAt . '.', $loginAt);
+                (new AuditLogModel())->record(
+                    'ADMIN LOGIN',
+                    'Administrator logged in at ' . $loginAt . '.',
+                    $loginAt,
+                    [
+                        'type' => 'admin',
+                        'id' => $admin['id'] ?? null,
+                        'name' => $admin['full_name'] ?? $admin['username'] ?? 'Administrator',
+                    ]
+                );
                 return redirect()->to('/admin');
             }
         } else {

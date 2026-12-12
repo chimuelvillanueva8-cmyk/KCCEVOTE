@@ -18,22 +18,27 @@ class AuditLogModel extends Model
     ];
     protected $useTimestamps = false;
 
-    public function record(string $action, string $description, ?string $createdAt = null): bool
+    public function record(
+        string $action,
+        string $description,
+        ?string $createdAt = null,
+        ?array $actor = null
+    ): bool
     {
         $session = session();
-        $actorType = (string) ($session->get('role') ?? 'system');
+        $actorType = (string) ($actor['type'] ?? $session->get('role') ?? 'system');
         $actorId = $actorType === 'admin'
-            ? $session->get('admin_id')
+            ? ($actor['id'] ?? $session->get('admin_id'))
             : ($actorType === 'student' ? $session->get('user_id') : null);
         $actorName = $actorType === 'admin'
-            ? (string) ($session->get('admin_name') ?? $session->get('username') ?? 'Administrator')
+            ? (string) ($actor['name'] ?? $session->get('admin_name') ?? $session->get('username') ?? 'Administrator')
             : ($actorType === 'student'
                 ? (string) ($session->get('full_name') ?? $session->get('student_id') ?? 'Student')
                 : 'System');
 
         $saved = $this->insert([
             'actor_type' => $actorType,
-            'actor_id' => $actorId ? (int) $actorId : null,
+            'actor_id' => is_numeric($actorId) ? (int) $actorId : null,
             'actor_name' => $actorName,
             'action' => $action,
             'description' => $description,

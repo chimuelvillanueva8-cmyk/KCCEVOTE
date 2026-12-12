@@ -106,6 +106,7 @@ class Student extends BaseController
                     $student['course_name'] = $student['course'];
                 }
             }
+            $student['face_registered'] = (! empty($student['face_descriptor']) || ! empty($student['face_registered'])) ? 1 : 0;
             unset($student['password'], $student['face_descriptor'], $student['id_photo_hash'], $student['failed_login_attempts'], $student['locked_until']);
         }
 

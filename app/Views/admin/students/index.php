@@ -1677,6 +1677,7 @@
                                 <th>Section</th>
                                 <th>Academic Year</th>
                                 <th>Account Status</th>
+                                <th>Face Registration</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -2226,6 +2227,7 @@ function renderRows(rows){
         tr.dataset.isActive = s.is_active ?? '';
         tr.dataset.faceRegistered = s.face_registered ?? '';
         const isActive = Number(s.is_active ?? 0) === 1 || String(s.is_active) === '1' || String(s.status || '').toLowerCase() === 'active';
+        const faceRegistered = Number(s.face_registered ?? 0) === 1 || String(s.face_registered).toLowerCase() === 'true';
         const accountStatus = isActive ? 'Active' : 'Inactive';
         tr.innerHTML = `
                 <td data-label=""><input type="checkbox" class="student-select" value="${escapeHtml(s.id)}" /></td>
@@ -2239,6 +2241,7 @@ function renderRows(rows){
                 ${buildTextCell(s.section_name || s.section, 'Section')}
                 ${buildTextCell(s.school_year, 'Academic Year')}
                 <td data-label="Account Status" title="${accountStatus}">${isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-gray">Inactive</span>'}</td>
+                <td data-label="Face Registration" title="${faceRegistered ? 'Registered' : 'Not Registered'}">${faceRegistered ? '<span class="badge badge-success">Registered</span>' : '<span class="badge badge-danger">Not Registered</span>'}</td>
                 <td data-label="Actions">
                     <div class="action-buttons">
                         <button type="button" class="btn btn-icon btn-icon-sm" title="Edit"><i class="bi bi-pencil-square"></i></button>

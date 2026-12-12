@@ -1306,11 +1306,23 @@
         }
 
         .form-actions {
+            position: sticky;
+            bottom: 0;
+            z-index: 5;
             display: flex;
             justify-content: flex-end;
             gap: 16px;
             flex-wrap: wrap;
             margin-top: 8px;
+            padding: 14px 0 4px;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            background: linear-gradient(180deg, rgba(8,29,56,0.92), #081d38 22px);
+        }
+
+        .form-actions button[type="submit"] {
+            min-width: 240px;
+            min-height: 56px;
+            touch-action: manipulation;
         }
 
         .form-error {
@@ -1334,7 +1346,12 @@
         @media (max-width: 820px) {
             .register-header { flex-direction: column; }
             .face-actions { grid-template-columns: 1fr; }
-            .form-actions { justify-content: stretch; }
+            .form-actions {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+            }
+            .form-actions button { min-width: 0; min-height: 54px; }
+            .form-actions button[type="submit"] { min-width: 0; }
             .field-group.full-width { grid-column: 1 / -1; }
         }
 

@@ -116,9 +116,12 @@ class Auth extends BaseController
                     'username'   => $admin['username'],
                     'is_builtin_admin' => (int) ($admin['is_builtin_admin'] ?? 0) === 1,
                     'role'       => 'admin',
-                    'isLoggedIn' => true
+                    'isLoggedIn' => true,
+                    'admin_login_at' => $loginAt,
+                    'admin_login_audit_written' => false,
+                    'admin_login_audit_retry_attempted' => false,
                 ]);
-                (new AuditLogModel())->record(
+                $auditRecorded = (new AuditLogModel())->record(
                     'ADMIN LOGIN',
                     'Administrator logged in at ' . $loginAt . '.',
                     $loginAt,
@@ -128,6 +131,9 @@ class Auth extends BaseController
                         'name' => $admin['full_name'] ?? $admin['username'] ?? 'Administrator',
                     ]
                 );
+                if ($auditRecorded) {
+                    $session->set('admin_login_audit_written', true);
+                }
                 return redirect()->to('/admin');
             }
         } else {

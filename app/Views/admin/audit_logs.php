@@ -34,6 +34,16 @@
             min-width: 0;
         }
 
+        body.audit-logs-page .audit-refresh-button {
+            margin-top: 1.55rem;
+            padding: 0.55rem 0.85rem;
+            border: 1px solid #28527A;
+            border-radius: 6px;
+            background: #0B2748;
+            color: #FFFFFF;
+            cursor: pointer;
+        }
+
         body.audit-logs-page #audit-filter {
             display: block;
             width: 100%;
@@ -119,6 +129,7 @@
                                     <option value="logouts" <?= $filter === 'logouts' ? 'selected' : '' ?>>Admin Logouts</option>
                                 </select>
                             </div>
+                            <button type="submit" class="audit-refresh-button">Refresh Logs</button>
                         </div>
                     </form>
                     <div class="table-responsive">

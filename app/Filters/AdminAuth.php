@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Models\AuditLogModel;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -12,6 +13,29 @@ class AdminAuth implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         if (session()->get('role') === 'admin') {
+            $session = session();
+            $loginAt = $session->get('admin_login_at');
+            if (
+                $loginAt
+                && ! $session->get('admin_login_audit_written')
+                && ! $session->get('admin_login_audit_retry_attempted')
+            ) {
+                $session->set('admin_login_audit_retry_attempted', true);
+                $auditRecorded = (new AuditLogModel())->record(
+                    'ADMIN LOGIN',
+                    'Administrator logged in at ' . $loginAt . '.',
+                    $loginAt,
+                    [
+                        'type' => 'admin',
+                        'id' => $session->get('admin_id'),
+                        'name' => $session->get('admin_name') ?? $session->get('username') ?? 'Administrator',
+                    ]
+                );
+                if ($auditRecorded) {
+                    $session->set('admin_login_audit_written', true);
+                }
+            }
+
             $adminId = filter_var(session()->get('admin_id'), FILTER_VALIDATE_INT);
             $db = \Config\Database::connect();
             $isBuiltInAdmin = false;

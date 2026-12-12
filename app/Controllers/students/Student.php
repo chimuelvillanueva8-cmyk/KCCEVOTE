@@ -388,6 +388,13 @@ class Student extends BaseController
             ]);
         }
 
+        if ($this->faceIsRegisteredToAnotherStudent($descriptor, (int) $id)) {
+            return $this->response->setStatusCode(409)->setJSON([
+                'success' => false,
+                'message' => 'This face is already registered to another student. Please use a different face.',
+            ]);
+        }
+
         $faceImages = $this->request->getPost('faceImages');
         $saved = [];
         if ($faceImages && is_array($faceImages)) {
@@ -421,6 +428,24 @@ class Student extends BaseController
         }
 
         return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => 'No face images received']);
+    }
+
+    private function faceIsRegisteredToAnotherStudent(array $descriptor, int $studentId): bool
+    {
+        $registeredFaces = $this->studentModel
+            ->where('id !=', $studentId)
+            ->where('face_descriptor IS NOT NULL', null, false)
+            ->select('face_descriptor')
+            ->findAll();
+
+        foreach ($registeredFaces as $registeredFace) {
+            $registeredDescriptor = FaceIdentity::extractDescriptor($registeredFace['face_descriptor'] ?? null);
+            if (FaceIdentity::descriptorsMatch($descriptor, $registeredDescriptor, 0.35)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function resetPassword($id)

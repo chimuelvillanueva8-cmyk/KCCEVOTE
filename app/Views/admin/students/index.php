@@ -2059,11 +2059,11 @@ async function createFaceDescriptor(capturedImages) {
     );
 }
 
-async function uploadFaceForStudent(studentId, capturedImages) {
-    const descriptor = await createFaceDescriptor(capturedImages);
+async function uploadFaceForStudent(studentId, capturedImages, descriptor = null) {
+    const faceDescriptor = descriptor || await createFaceDescriptor(capturedImages);
     const body = new URLSearchParams();
     capturedImages.forEach(image => body.append('faceImages[]', image));
-    body.append('face_descriptor', JSON.stringify({ descriptor }));
+    body.append('face_descriptor', JSON.stringify({ descriptor: faceDescriptor }));
 
     const response = await fetch(api + '/upload-face/' + studentId, {
         method: 'POST',
@@ -2075,6 +2075,26 @@ async function uploadFaceForStudent(studentId, capturedImages) {
         throw new Error(result.message || 'Face enrollment failed.');
     }
     return result;
+}
+
+async function ensureFaceIsNotAlreadyRegistered(descriptor) {
+    const response = await fetch('<?= base_url('auth/check-face-registered') ?>', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({
+            face_descriptor: JSON.stringify({ descriptor })
+        })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+        throw new Error(result.message || 'Unable to check whether this face is already registered.');
+    }
+    if (result.registered) {
+        throw new Error('This face is already registered to another student. Please use a different face.');
+    }
 }
 
 function updateFaceStatus(hasFace, registered = false) {
@@ -3340,6 +3360,16 @@ document.getElementById('registerForm').addEventListener('submit', async (e)=>{
         }
         return;
     }
+    let faceDescriptor = null;
+    if (captures.length) {
+        try {
+            faceDescriptor = await createFaceDescriptor(captures);
+            await ensureFaceIsNotAlreadyRegistered(faceDescriptor);
+        } catch (error) {
+            setRegisterFormError(error.message || 'Unable to verify whether this face is already registered.');
+            return;
+        }
+    }
     captures.forEach(c => fd.append('faceImages[]', c));
     try {
         const res = await fetch(api + '/store', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: fd });
@@ -3351,7 +3381,7 @@ document.getElementById('registerForm').addEventListener('submit', async (e)=>{
         setRegisterFormError('');
         if (captures.length) {
             try {
-                await uploadFaceForStudent(data.id, captures);
+                await uploadFaceForStudent(data.id, captures, faceDescriptor);
             } catch (error) {
                 showToast('Student created, but face enrollment failed: ' + (error.message || 'please retry from student management.'), 'error');
                 resetRegisterModal();

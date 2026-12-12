@@ -17,6 +17,12 @@ class AuditLogModel extends Model
         'created_at',
     ];
     protected $useTimestamps = false;
+    private ?array $lastError = null;
+
+    public function getLastError(): ?array
+    {
+        return $this->lastError;
+    }
 
     public function record(
         string $action,
@@ -47,15 +53,20 @@ class AuditLogModel extends Model
 
         if ($saved === false) {
             $error = $this->db->error();
+            $this->lastError = [
+                'code' => $error['code'] ?? 'unknown',
+                'message' => $error['message'] ?? 'No database error details available.',
+            ];
             log_message(
                 'error',
                 'Unable to save audit log for action ' . $action
-                . ' (database error ' . ($error['code'] ?? 'unknown') . '): '
-                . ($error['message'] ?? 'No database error details available.')
+                . ' (database error ' . $this->lastError['code'] . '): '
+                . $this->lastError['message']
             );
             return false;
         }
 
+        $this->lastError = null;
         return true;
     }
 }

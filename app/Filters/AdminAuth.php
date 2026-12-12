@@ -31,7 +31,8 @@ class AdminAuth implements FilterInterface
                     $session->get('admin_login_audit_description')
                     ?? 'Administrator logged in at ' . $loginAt . '.'
                 );
-                $auditRecorded = (new AuditLogModel())->record(
+                $auditLogModel = new AuditLogModel();
+                $auditRecorded = $auditLogModel->record(
                     $auditAction,
                     $auditDescription,
                     $loginAt,
@@ -42,7 +43,12 @@ class AdminAuth implements FilterInterface
                     ]
                 );
                 if ($auditRecorded) {
-                    $session->set('admin_login_audit_written', true);
+                    $session->set([
+                        'admin_login_audit_written' => true,
+                        'admin_login_audit_error' => null,
+                    ]);
+                } else {
+                    $session->set('admin_login_audit_error', $auditLogModel->getLastError());
                 }
             }
 

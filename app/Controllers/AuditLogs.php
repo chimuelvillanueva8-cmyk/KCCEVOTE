@@ -38,6 +38,7 @@ class AuditLogs extends BaseController
                 'pager' => $auditLogModel->pager,
                 'filter' => $filter,
                 'auditWriteFailed' => ! session()->get('admin_login_audit_written'),
+                'auditWriteError' => session()->get('admin_login_audit_error'),
             ]));
     }
 }

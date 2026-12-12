@@ -401,10 +401,17 @@ class Student extends BaseController
             $uploadDir = WRITEPATH . 'uploads/faces/';
             if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
             foreach ($faceImages as $idx => $dataUrl) {
-                if (preg_match('/^data:image\/png;base64,/', $dataUrl)) {
-                    $imgData = base64_decode(preg_replace('#^data:image/[^;]+;base64,#', '', $dataUrl));
-                    $fname = $uploadDir . $id . '_' . uniqid() . '.png';
-                    file_put_contents($fname, $imgData);
+                if (is_string($dataUrl) && preg_match('/^data:image\/(png|jpeg);base64,([A-Za-z0-9+\/=]+)$/', $dataUrl, $matches)) {
+                    $imgData = base64_decode($matches[2], true);
+                    if ($imgData === false) {
+                        continue;
+                    }
+                    $extension = $matches[1] === 'jpeg' ? 'jpg' : 'png';
+                    $fname = $uploadDir . $id . '_' . uniqid() . '.' . $extension;
+                    if (file_put_contents($fname, $imgData) === false) {
+                        log_message('error', 'Unable to save an administrator-enrolled face image.');
+                        continue;
+                    }
                     $saved[] = $fname;
                 }
             }

@@ -2098,21 +2098,39 @@ async function createFaceDescriptor(capturedImages) {
 }
 
 async function uploadFaceForStudent(studentId, capturedImages, descriptor = null) {
-    const faceDescriptor = descriptor || await createFaceDescriptor(capturedImages);
-    const body = new URLSearchParams();
-    capturedImages.forEach(image => body.append('faceImages[]', image));
-    body.append('face_descriptor', JSON.stringify({ descriptor: faceDescriptor }));
-
-    const response = await fetch(api + '/upload-face/' + studentId, {
-        method: 'POST',
-        headers: studentAdminRequestHeaders(),
-        body
-    });
-    const result = await readStudentAdminResponse(response, 'Face enrollment');
-    if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Face enrollment failed.');
+    const submitButton = document.querySelector('#registerForm button[type="submit"]');
+    const originalButtonContent = submitButton ? submitButton.innerHTML : '';
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="bi bi-arrow-repeat"></i> Preparing face...';
     }
-    return result;
+
+    try {
+        const faceDescriptor = descriptor || await createFaceDescriptor(capturedImages);
+        const body = new FormData();
+        capturedImages.forEach(image => body.append('faceImages[]', image));
+        body.append('face_descriptor', JSON.stringify({ descriptor: faceDescriptor }));
+
+        if (submitButton) {
+            submitButton.innerHTML = '<i class="bi bi-arrow-repeat"></i> Uploading face...';
+        }
+
+        const response = await fetch(api + '/upload-face/' + studentId, {
+            method: 'POST',
+            headers: studentAdminRequestHeaders(),
+            body
+        });
+        const result = await readStudentAdminResponse(response, 'Face enrollment');
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Face enrollment failed.');
+        }
+        return result;
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.innerHTML = originalButtonContent;
+        }
+    }
 }
 
 async function ensureFaceIsNotAlreadyRegistered(descriptor) {
@@ -2180,6 +2198,9 @@ function startCamera() {
         showStudentNotice('Camera access is not available in this browser or connection.', 'Camera unavailable');
         return;
     }
+    loadFaceRecognitionModels().catch(error => {
+        console.error('Unable to preload face-recognition models', error);
+    });
     if (cameraStream) {
         video.srcObject = cameraStream;
         return;
@@ -3308,11 +3329,12 @@ document.getElementById('captureBtn').addEventListener('click', ()=>{
         return;
     }
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/png');
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
     captures.push(dataUrl);
     const img = document.createElement('img'); img.src = dataUrl; img.className='face-capture-image';
     const container = document.getElementById('captures'); container.appendChild(img);
@@ -3405,7 +3427,6 @@ document.getElementById('registerForm').addEventListener('submit', async (e)=>{
             return;
         }
     }
-    captures.forEach(c => fd.append('faceImages[]', c));
     try {
         const res = await fetch(api + '/store', { method: 'POST', headers: studentAdminRequestHeaders(), body: fd });
         const data = await readStudentAdminResponse(res, 'Student registration');

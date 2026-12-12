@@ -37,5 +37,10 @@ final class DepartmentCourseAutoIncrementMigrationTest extends CIUnitTestCase
             $versions,
             'Discovered versions: ' . implode(', ', $versions)
         );
+        self::assertContains(
+            '2026-12-12-151500',
+            $versions,
+            'Discovered versions: ' . implode(', ', $versions)
+        );
     }
 }

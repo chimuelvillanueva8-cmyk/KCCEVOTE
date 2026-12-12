@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\AttendanceModel;
+use App\Models\AuditLogModel;
 use App\Models\StudentModel;
 use App\Models\VoteModel;
 use App\Models\ElectionModel;
@@ -287,6 +288,11 @@ class Attendance extends BaseController
         $data['marked_by'] = session()->get('admin_id'); // Assuming admin_id in session
 
         if ($this->attendanceModel->save($data)) {
+            (new AuditLogModel())->record(
+                'ATTENDANCE',
+                'Marked attendance for student record ' . $data['student_id']
+                    . ' as ' . $data['status'] . ' on ' . $data['date'] . '.'
+            );
             return $this->response->setJSON(['success' => true, 'message' => 'Attendance marked successfully.']);
         } else {
             return $this->response->setJSON(['success' => false, 'message' => 'Failed to mark attendance.']);

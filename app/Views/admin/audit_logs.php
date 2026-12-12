@@ -64,6 +64,34 @@
         body.audit-logs-page .table-responsive > .table td {
             border-color: #28527A !important;
         }
+
+        body.audit-logs-page .audit-pagination .pagination {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.4rem;
+            margin: 1rem 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        body.audit-logs-page .audit-pagination .page-link {
+            display: block;
+            padding: 0.45rem 0.7rem;
+            border: 1px solid #28527A;
+            border-radius: 6px;
+            background: #0B2748;
+            color: #FFFFFF !important;
+            text-decoration: none;
+        }
+
+        body.audit-logs-page .audit-pagination .active .page-link {
+            background: #28527A;
+        }
+
+        body.audit-logs-page .audit-pagination .disabled .page-link {
+            opacity: 0.5;
+        }
     </style>
     <script src="<?= base_url('js/burger-menu.js') ?>" defer></script>
     <script src="<?= base_url('js/main.js') ?>" defer></script>
@@ -75,7 +103,7 @@
             <header class="dashboard-header">
                 <div class="header-content">
                     <h1>Audit Logs</h1>
-                    <p>Recorded account activity with date and time.</p>
+                    <p>All recorded administrator actions, ordered from newest to oldest.</p>
                 </div>
             </header>
             <div class="dashboard-card">
@@ -85,10 +113,10 @@
                             <div class="filter-group">
                                 <label for="audit-filter">Activity</label>
                                 <select id="audit-filter" name="filter" class="filter-input" onchange="this.form.submit()">
-                                    <option value="all" <?= $filter === 'all' ? 'selected' : '' ?>>All Actions</option>
-                                    <option value="logins" <?= $filter === 'logins' ? 'selected' : '' ?>>Logins</option>
-                                    <option value="voting" <?= $filter === 'voting' ? 'selected' : '' ?>>Voting</option>
-                                    <option value="logouts" <?= $filter === 'logouts' ? 'selected' : '' ?>>Logouts</option>
+                                    <option value="all" <?= $filter === 'all' ? 'selected' : '' ?>>All Admin Actions</option>
+                                    <option value="changes" <?= $filter === 'changes' ? 'selected' : '' ?>>Admin Changes</option>
+                                    <option value="logins" <?= $filter === 'logins' ? 'selected' : '' ?>>Admin Logins</option>
+                                    <option value="logouts" <?= $filter === 'logouts' ? 'selected' : '' ?>>Admin Logouts</option>
                                 </select>
                             </div>
                         </div>
@@ -118,6 +146,9 @@
                                 <?php endif; ?>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="audit-pagination">
+                        <?= $pager->links('admin_audit_logs') ?>
                     </div>
                 </div>
             </div>

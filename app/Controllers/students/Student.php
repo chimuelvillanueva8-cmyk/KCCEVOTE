@@ -834,6 +834,11 @@ class Student extends BaseController
             $message = $errors
                 ? 'No students were imported. ' . implode(' ', array_slice($errors, 0, 5))
                 : 'No student rows were found in the uploaded file.';
+        } else {
+            (new AuditLogModel())->record(
+                'IMPORT',
+                'Imported ' . $imported . ' and updated ' . $updated . ' student account(s).'
+            );
         }
 
         return $this->response->setJSON([

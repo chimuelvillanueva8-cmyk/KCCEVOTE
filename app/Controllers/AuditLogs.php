@@ -9,21 +9,26 @@ class AuditLogs extends BaseController
     public function index()
     {
         $filter = (string) ($this->request->getGet('filter') ?? 'all');
-        if (! in_array($filter, ['all', 'logins', 'voting', 'logouts'], true)) {
+        if (! in_array($filter, ['all', 'logins', 'changes', 'logouts'], true)) {
             $filter = 'all';
         }
 
-        $builder = (new AuditLogModel())->orderBy('created_at', 'DESC')->orderBy('id', 'DESC');
+        $auditLogModel = new AuditLogModel();
+        $builder = $auditLogModel
+            ->where('actor_type', 'admin')
+            ->orderBy('created_at', 'DESC')
+            ->orderBy('id', 'DESC');
         if ($filter === 'logins') {
-            $builder->whereIn('action', ['ADMIN LOGIN', 'STUDENT LOGIN']);
-        } elseif ($filter === 'voting') {
-            $builder->where('action', 'VOTING');
+            $builder->where('action', 'ADMIN LOGIN');
+        } elseif ($filter === 'changes') {
+            $builder->whereNotIn('action', ['ADMIN LOGIN', 'ADMIN LOGOUT']);
         } elseif ($filter === 'logouts') {
-            $builder->whereIn('action', ['ADMIN LOGOUT', 'STUDENT LOGOUT']);
+            $builder->where('action', 'ADMIN LOGOUT');
         }
 
         return view('admin/audit_logs', [
-            'logs' => $builder->findAll(500),
+            'logs' => $builder->paginate(50, 'admin_audit_logs'),
+            'pager' => $auditLogModel->pager,
             'filter' => $filter,
         ]);
     }

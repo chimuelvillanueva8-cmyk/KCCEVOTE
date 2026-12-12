@@ -134,7 +134,7 @@
                     <p>Experience a secure, transparent, and modern online voting platform built for fast, trustworthy decision-making.</p>
 
                     <div class="hero-actions">
-                        <a href="<?= base_url('login') ?>" class="btn btn-gradient yellow-btn">Cast Your Vote</a>
+                        <a href="<?= base_url('login') ?>" class="btn btn-gradient yellow-btn">Click to Cast your Vote</a>
                     </div>
 
                     <div class="hero-features">

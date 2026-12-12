@@ -2043,6 +2043,27 @@ let captures = [];
 let cameraStream = null;
 let faceModelsReady;
 
+function studentAdminRequestHeaders() {
+    return {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+    };
+}
+
+async function readStudentAdminResponse(response, operation) {
+    if (response.status === 401 || response.status === 403 || response.redirected) {
+        throw new Error('Your admin session or security token has expired. Reload the page, sign in again if needed, and retry.');
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error(`${operation} returned an unexpected response. Please refresh the page and try again.`);
+    }
+
+    return response.json();
+}
+
 function loadFaceRecognitionModels() {
     if (!faceModelsReady) {
         const modelUrl = '<?= base_url('js/models/') ?>';
@@ -2084,10 +2105,10 @@ async function uploadFaceForStudent(studentId, capturedImages, descriptor = null
 
     const response = await fetch(api + '/upload-face/' + studentId, {
         method: 'POST',
-        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+        headers: studentAdminRequestHeaders(),
         body
     });
-    const result = await response.json();
+    const result = await readStudentAdminResponse(response, 'Face enrollment');
     if (!response.ok || !result.success) {
         throw new Error(result.message || 'Face enrollment failed.');
     }
@@ -2097,15 +2118,12 @@ async function uploadFaceForStudent(studentId, capturedImages, descriptor = null
 async function ensureFaceIsNotAlreadyRegistered(descriptor) {
     const response = await fetch('<?= base_url('auth/check-face-registered') ?>', {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-        },
+        headers: { ...studentAdminRequestHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
             face_descriptor: JSON.stringify({ descriptor })
         })
     });
-    const result = await response.json();
+    const result = await readStudentAdminResponse(response, 'Face registration check');
     if (!response.ok) {
         throw new Error(result.message || 'Unable to check whether this face is already registered.');
     }
@@ -3362,8 +3380,8 @@ document.getElementById('registerForm').addEventListener('submit', async (e)=>{
             }
         }
         try {
-            const res = await fetch(api + '/update/' + editingId, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: fd });
-            const data = await res.json();
+            const res = await fetch(api + '/update/' + editingId, { method: 'POST', headers: studentAdminRequestHeaders(), body: fd });
+            const data = await readStudentAdminResponse(res, 'Student update');
             if (!res.ok || !data.success) {
                 const errs = data.errors ? (Array.isArray(data.errors) ? data.errors.join(' ') : Object.values(data.errors).join(' ')) : (data.message || `Update failed (${res.status}).`);
                 throw new Error(errs);
@@ -3389,8 +3407,8 @@ document.getElementById('registerForm').addEventListener('submit', async (e)=>{
     }
     captures.forEach(c => fd.append('faceImages[]', c));
     try {
-        const res = await fetch(api + '/store', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: fd });
-        const data = await res.json();
+        const res = await fetch(api + '/store', { method: 'POST', headers: studentAdminRequestHeaders(), body: fd });
+        const data = await readStudentAdminResponse(res, 'Student registration');
         if (!res.ok || !data.success) {
             const errs = data.errors ? (Array.isArray(data.errors) ? data.errors.join(' ') : Object.values(data.errors).join(' ')) : (data.message || `Student registration failed (${res.status}).`);
             throw new Error(errs);

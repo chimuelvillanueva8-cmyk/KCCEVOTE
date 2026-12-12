@@ -79,6 +79,11 @@ class Auth extends BaseController
 
         $action = $this->request->getGet('action') ?? 'student';
         $verify = $this->request->getGet('verify');
+
+        if ($action === 'student' && $verify === 'face' && ! $session->get('temp_user_id')) {
+            $session->setFlashdata('error', 'Face verification session expired. Please re-enter your Student ID to try again.');
+            return redirect()->to('/login?action=student');
+        }
         
         return view('auth/login', [
             'action' => $action,
@@ -223,7 +228,35 @@ class Auth extends BaseController
                     ! FaceIdentity::isValidDescriptor($incomingDescriptor)
                     || ! $this->facesMatch($normalizedFacePayload, $registeredFacePayload, 0.45)
                 ) {
-                    return $this->response->setJSON(['success' => false, 'message' => 'Access denied: the live face does not match the face registered for this Student ID.']);
+                    $attempts = (int) $session->get('temp_face_attempts', 0) + 1;
+                    if ($attempts >= 2) {
+                        $message = 'Face verification was denied twice. Please re-enter your Student ID to try again.';
+                        $session->remove([
+                            'temp_user_id',
+                            'temp_user_type',
+                            'temp_user_name',
+                            'temp_student_id',
+                            'temp_face_descriptor',
+                            'temp_face_attempts',
+                            'temp_login_latitude',
+                            'temp_login_longitude',
+                            'temp_campus_location_verified',
+                        ]);
+                        $session->setFlashdata('error', $message);
+
+                        return $this->response->setJSON([
+                            'success' => false,
+                            'restart_required' => true,
+                            'message' => $message,
+                        ]);
+                    }
+
+                    $session->set('temp_face_attempts', $attempts);
+                    return $this->response->setJSON([
+                        'success' => false,
+                        'restart_required' => false,
+                        'message' => 'Face verification failed. Attempt ' . $attempts . ' of 2. Please try again.',
+                    ]);
                 }
 
                 $loginAt = date('Y-m-d H:i:s');
@@ -258,6 +291,7 @@ class Auth extends BaseController
                 'temp_user_name',
                 'temp_student_id',
                 'temp_face_descriptor',
+                'temp_face_attempts',
                 'temp_login_latitude',
                 'temp_login_longitude',
                 'temp_campus_location_verified',
@@ -406,6 +440,7 @@ class Auth extends BaseController
             'temp_user_name'       => $student['full_name'],
             'temp_student_id'      => $student['student_id'],
             'temp_face_descriptor' => json_encode(['descriptor' => array_values($registeredDescriptor)]),
+            'temp_face_attempts'   => 0,
             'temp_login_latitude'  => is_numeric($latitude) ? (float) $latitude : null,
             'temp_login_longitude' => is_numeric($longitude) ? (float) $longitude : null,
             'temp_campus_location_verified' => $campusLocationVerified,

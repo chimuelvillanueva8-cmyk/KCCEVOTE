@@ -1599,7 +1599,11 @@
                             })
                         });
                         const result = await response.json();
-                        return { success: response.ok && result.success, message: result.message };
+                        return {
+                            success: response.ok && result.success,
+                            restartRequired: result.restart_required === true,
+                            message: result.message
+                        };
                     }
 
                     async function performStrictFaceMatch(currentDescriptor) {
@@ -1618,6 +1622,8 @@
                                 mainStatus.style.display = 'none';
                                 subStatus.style.display = 'none';
                                 window.location.href = '<?= base_url('voting') ?>';
+                            } else if (matchResult.restartRequired) {
+                                window.location.href = '<?= base_url('login?action=student') ?>';
                             } else {
                                 mainStatus.textContent = 'Face verification failed';
                                 subStatus.textContent = matchResult.message || 'Please try again or use your password to log in.';

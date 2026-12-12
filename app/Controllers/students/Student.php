@@ -323,7 +323,16 @@ class Student extends BaseController
 
     public function delete($id)
     {
-        $student = $this->studentModel->find($id);
+        $studentId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($studentId === false || $studentId < 0) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'success' => false,
+                'message' => 'Invalid student ID.',
+            ]);
+        }
+
+        $db = db_connect();
+        $student = $db->table('students')->where('id', $studentId)->get()->getRowArray();
         if (!$student) {
             return $this->response->setStatusCode(404)->setJSON([
                 'success' => false,
@@ -331,8 +340,10 @@ class Student extends BaseController
             ]);
         }
 
-        if (!$this->studentModel->delete($id) || $this->studentModel->find($id) !== null) {
-            log_message('error', 'Failed to delete student record with ID ' . $id . '.');
+        $deleted = $db->table('students')->where('id', $studentId)->delete();
+        $stillExists = $db->table('students')->where('id', $studentId)->countAllResults() > 0;
+        if (!$deleted || $stillExists) {
+            log_message('error', 'Failed to delete student record with ID ' . $studentId . '.');
             return $this->response->setStatusCode(500)->setJSON([
                 'success' => false,
                 'message' => 'Student could not be deleted. Please try again.',
@@ -370,8 +381,39 @@ class Student extends BaseController
                 (new AuditLogModel())->record('UPDATE', 'Deactivated ' . count($ids) . ' student account(s).');
                 return $this->response->setJSON(['success' => true]);
             case 'delete':
+                $studentIds = [];
                 foreach ($ids as $id) {
-                    $this->studentModel->delete($id);
+                    $studentId = filter_var($id, FILTER_VALIDATE_INT);
+                    if ($studentId === false || $studentId < 0) {
+                        return $this->response->setStatusCode(400)->setJSON([
+                            'success' => false,
+                            'message' => 'Invalid student ID.',
+                        ]);
+                    }
+                    $studentIds[] = $studentId;
+                }
+
+                $db = db_connect();
+                $db->transBegin();
+                foreach ($studentIds as $studentId) {
+                    $deleted = $db->table('students')->where('id', $studentId)->delete();
+                    $stillExists = $db->table('students')->where('id', $studentId)->countAllResults() > 0;
+                    if (!$deleted || $stillExists) {
+                        $db->transRollback();
+                        log_message('error', 'Failed to delete student record with ID ' . $studentId . ' in bulk action.');
+                        return $this->response->setStatusCode(500)->setJSON([
+                            'success' => false,
+                            'message' => 'One or more students could not be deleted. Please try again.',
+                        ]);
+                    }
+                }
+                if (!$db->transStatus() || !$db->transCommit()) {
+                    $db->transRollback();
+                    log_message('error', 'Failed to commit bulk student deletion.');
+                    return $this->response->setStatusCode(500)->setJSON([
+                        'success' => false,
+                        'message' => 'Student deletion could not be completed. Please try again.',
+                    ]);
                 }
                 (new AuditLogModel())->record('DELETE', 'Deleted ' . count($ids) . ' student account(s).');
                 break;
